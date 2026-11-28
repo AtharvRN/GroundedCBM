@@ -42,8 +42,7 @@ records the actual model, classifier, masks, thresholds, selection order and
 input hashes. Saved arrays can be evaluated on CPU without the original image
 files, checkpoint or GPU; their hashes are verified before replay.
 
-Use the historical artifacts for exact reported cohorts and calibration. The
-release exports new runs and does not bundle paper checkpoints or datasets.
+To reproduce a reported result exactly, use the same cohort and calibration.
 This is simulated concept correction, not proof that a highlighted region
 causally mediates the original prediction.
 

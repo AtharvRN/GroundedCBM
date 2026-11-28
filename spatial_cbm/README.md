@@ -112,7 +112,21 @@ python -m spatial_cbm.training classify --config "$CONFIG" --classifier-dir "$RU
 Defaults evaluate NEC values 5, 10, 15, 20, 25, and 30. Results are saved to
 `$RUN/nec/classification_test.json`. Change the classifier seed for additional runs.
 
-## Standalone checkpoints
+## Inference
+
+**Export your trained model.** After fitting the NEC classifier above, export
+the CUB model once:
+
+```bash
+MODEL="$RUN/inference-nec5.pt"
+python -m spatial_cbm.inference export --run "$RUN" --nec 5 \
+    --classes concepts/cub_classes.txt --output "$MODEL"
+```
+
+For other datasets, use the class list in training ID order or omit
+`--classes` to return numeric IDs. If you moved the original backbone file,
+pass `--backbone /path/to/backbone.pt`. The default export includes the
+ResNet-18 or ResNet-50 backbone and can be used offline.
 
 **Test a labeled set.** Create `test.jsonl` with one image and its zero-based
 class ID per line. Image paths are relative to the manifest:
@@ -122,7 +136,7 @@ class ID per line. Image paths are relative to the manifest:
 ```
 
 ```bash
-python -m spatial_cbm.inference evaluate --checkpoint weights/spg-cub-nec5.pt --manifest test.jsonl
+python -m spatial_cbm.inference evaluate --checkpoint "$MODEL" --manifest test.jsonl
 ```
 
 This reports top-1 and top-5 accuracy as fractions for the supplied images,
@@ -131,19 +145,6 @@ using the classifier already in the bundle. It does not refit NEC. Both
 For single images, `--maps-dir` writes native spatial logits (`.npy`) and a
 PNG overlay for each returned concept. Brighter shading means higher activation
 within that map; it is not a calibrated segmentation mask.
-
-**Export a trained model.** After fitting the NEC classifier above:
-
-```bash
-python -m spatial_cbm.inference export --run "$RUN" --nec 5 \
-    --classes concepts/cub_classes.txt --output weights/spg-cub-nec5.pt
-```
-
-This packages a SpG-CBM ResNet-18 or ResNet-50 backbone, concept head, ordered
-vocabulary, preprocessing, normalization, and one fitted classifier in a single
-file. Use the class list for your dataset in training ID order, or omit
-`--classes` to return numeric IDs. If you moved the original backbone file,
-pass `--backbone /path/to/backbone.pt`. The exported model loads offline.
 
 For an ImageNet-1K run trained with torchvision ResNet-50 `IMAGENET1K_V1`,
 use `--compact-imagenet` to omit the public backbone and store the concept

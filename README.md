@@ -3,29 +3,31 @@
 **SpG-CBM** predicts which concepts are present in an image, shows where they
 appear, and uses the concept scores to predict the class.
 
-## Checkpoints
+## Setup
 
-The supplementary archive includes two trained SpG-CBM checkpoints, each with
-its fitted NEC-5 classifier. The weights are not stored in Git. To run the
-examples from a clone, copy `spg-cbm/weights/` from the archive to `weights/`
-at the repository root.
-
-- **CUB-200-2011:** `weights/spg-cub-nec5.pt` includes the backbone and runs offline.
-- **ImageNet-1K:** `weights/spg-imagenet-nec5.pt` includes our learned weights. On first use, torchvision downloads the ResNet-50 backbone used in training (`IMAGENET1K_V1`).
-
-## Examples
-
-Run these CUB examples from the repository root. To explain an ImageNet prediction, use the ImageNet checkpoint and your own image.
+Run the commands below from the repository root.
 
 ```bash
 python -m pip install -r requirements-release.txt
+```
+
+## Examples
+
+Use a CUB model you have [trained](#train-spg-cbm) and [fitted a classifier for](#classification-accnec5-and-avgacc).
+Export it once for both examples:
+
+```bash
+RUN=$(python -m spatial_cbm.workflow run-dir --config configs/cub.yaml)
+MODEL="$RUN/inference-nec5.pt"
+python -m spatial_cbm.inference export --run "$RUN" --nec 5 \
+    --classes concepts/cub_classes.txt --output "$MODEL"
 ```
 
 **Explain a prediction**
 
 ```bash
 mkdir -p outputs/example
-python -m spatial_cbm.inference predict --checkpoint weights/spg-cub-nec5.pt \
+python -m spatial_cbm.inference predict --checkpoint "$MODEL" \
     --image examples/Painted_Bunting_0008_16416.jpg --top-k 5 --maps-dir outputs/example/maps \
     | tee outputs/example/prediction.json
 ```
@@ -33,15 +35,14 @@ python -m spatial_cbm.inference predict --checkpoint weights/spg-cub-nec5.pt \
 **Try a spatial intervention**
 
 ```bash
-python -m evals.intervention_example --checkpoint weights/spg-cub-nec5.pt \
+python -m evals.intervention_example --checkpoint "$MODEL" \
     --image examples/Crested_Auklet_0036_794905.jpg \
     --concept "small stocky body" --mask examples/stocky-body.png \
     --concept "black back and wings" --mask examples/black-back-and-wings.png \
     --output outputs/intervention
 ```
 
-To try another concept, copy its name exactly from the checkpoint's
-[CUB vocabulary](concepts/cub_nec5.txt) or [ImageNet vocabulary](concepts/imagenet_nec5.txt).
+To try another concept, use its exact name from your run's `$RUN/concepts.txt`.
 Replace each `--concept` and `--mask` together: use one binary PNG per concept,
 with the region marked in white on the image's 224 × 224 model center crop and
 the background in black. Use one pair for a single edit or repeat the pair for multiple edits.
@@ -72,12 +73,12 @@ backbone, cache, and output paths in its config. Choose the
 config once; the commands below read the device, seed, and run directory from it.
 
 ```bash
-CONFIG=configs/imagenet.yaml  # or cub.yaml, places365.yaml, partimagenetpp.yaml in configs/
+CONFIG=configs/cub.yaml  # or imagenet.yaml, places365.yaml, partimagenetpp.yaml in configs/
 python -m spatial_cbm.workflow train --config "$CONFIG"
 RUN=$(python -m spatial_cbm.workflow run-dir --config "$CONFIG")
 ```
 
-Add `--resume` to resume training. The selected checkpoint is `$RUN/best.pt`.
+Add `--resume` to continue an interrupted training run.
 
 ## Concept and Localization Evaluation
 
@@ -165,7 +166,7 @@ training is a paper-based reconstruction.
 
 - Concept vocabularies and detector annotations: Srivastava, Yan, and Weng, *VLG-CBM: Training Concept Bottleneck Models with Vision-Language Guidance* (NeurIPS 2024).
 - Label-free concept supervision: Oikarinen et al., *Label-free Concept Bottleneck Models* (ICLR 2023), repository `Trustworthy-ML-Lab/Label-free-CBM`.
-- Spatial baseline and official ImageNet checkpoint: SALF-CBM (arXiv:2502.20134), repository `itaybenou/show-and-tell`.
+- Spatial baseline: SALF-CBM (arXiv:2502.20134), repository `itaybenou/show-and-tell`.
 - Sparse classifier fitting: GLM-SAGA (arXiv:2105.04857), repository `MadryLab/glm_saga`; see the [included license](glm_saga/LICENSE).
 - Concept box detector: Grounding DINO, repository `IDEA-Research/GroundingDINO`.
 - Image and text encoders for baseline supervision: Radford et al., *Learning Transferable Visual Models From Natural Language Supervision* (ICML 2021), repository `openai/CLIP`.
