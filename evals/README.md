@@ -1,7 +1,14 @@
 # Evaluations
 
 Run from the repository root. Replace the example config and data paths with
-your own. Spatial intervention and VLM evaluation require [feature export and NEC fitting](../spatial_cbm/README.md#classification-accnec5-and-avgacc).
+your own. Spatial intervention and VLM evaluation require a
+[fitted classifier](../README.md#train-and-evaluate). For either workflow,
+set the config and the matching run directory in your shell:
+
+```bash
+CONFIG=configs/cub.yaml
+RUN=runs/cub/seed42
+```
 
 ## CUB-70
 
@@ -22,10 +29,17 @@ mask source across models, including images with no edits. First run validation
 calibration with `python -m spatial_cbm.training calibrate --config "$CONFIG"`.
 
 ```bash
-python -m evals.intervention export --config "$CONFIG" --head-dir "$RUN/nec" \
-  --feedback /data/feedback-test.json --split test --output results/intervention/test
-python -m evals.intervention evaluate --export results/intervention/test \
-  --rule replace --output results/intervention/results.json
+python -m evals.intervention export \
+  --config "$CONFIG" \
+  --head-dir "$RUN/nec" \
+  --feedback /data/feedback-test.json \
+  --split test \
+  --output results/intervention/test
+
+python -m evals.intervention evaluate \
+  --export results/intervention/test \
+  --rule replace \
+  --output results/intervention/results.json
 ```
 
 Feedback JSON contains a source (`gdino`, `sam3`, or `human`), a training-derived
@@ -67,26 +81,45 @@ not a user study or proof of causal faithfulness.
 
 ## VLM Judge
 
-Export validation and test examples (release-trained SpG-CBM or SALF-CBM):
+**Export images.** Use separate validation and test sets. The pilot below uses
+200 images for calibration and 100 for evaluation.
 
 ```bash
-python -m evals.vlm export --config configs/cub.yaml \
-  --head-dir runs/cub/seed42/nec --split validation --count 200 --output results/vlm/val
-python -m evals.vlm export --config configs/cub.yaml \
-  --head-dir runs/cub/seed42/nec --split test --count 100 --output results/vlm/test
+python -m evals.vlm export \
+  --config "$CONFIG" \
+  --head-dir "$RUN/nec" \
+  --split validation --count 200 \
+  --output results/vlm/val
+
+python -m evals.vlm export \
+  --config "$CONFIG" \
+  --head-dir "$RUN/nec" \
+  --split test --count 100 \
+  --output results/vlm/test
 ```
 
-Set `VLM_API_KEY`, `VLM_BASE_URL` (HTTPS API base URL), `JUDGE_MODEL`, and
-`JUDGE_BACKEND` (the exact model ID returned by your provider). Then calibrate
-on validation examples and evaluate the test examples:
+**Calibrate the judge.** Set `VLM_API_KEY`, `VLM_BASE_URL` (HTTPS API base
+URL), `JUDGE_MODEL`, and `JUDGE_BACKEND` (the exact model ID returned by your
+provider) before running:
 
 ```bash
-python -m evals.vlm calibrate --export results/vlm/val \
-  --base-url "$VLM_BASE_URL" --model "$JUDGE_MODEL" --expected-model "$JUDGE_BACKEND" \
+python -m evals.vlm calibrate \
+  --export results/vlm/val \
+  --base-url "$VLM_BASE_URL" \
+  --model "$JUDGE_MODEL" \
+  --expected-model "$JUDGE_BACKEND" \
   --output results/vlm/calibration
-python -m evals.vlm evaluate --export results/vlm/test \
+```
+
+**Score the test images.** Reuse the validation threshold without refitting:
+
+```bash
+python -m evals.vlm evaluate \
+  --export results/vlm/test \
   --calibration results/vlm/calibration/frozen_threshold.json \
-  --base-url "$VLM_BASE_URL" --model "$JUDGE_MODEL" --expected-model "$JUDGE_BACKEND" \
+  --base-url "$VLM_BASE_URL" \
+  --model "$JUDGE_MODEL" \
+  --expected-model "$JUDGE_BACKEND" \
   --output results/vlm/evaluation
 ```
 

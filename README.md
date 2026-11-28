@@ -13,33 +13,40 @@ python -m pip install -r requirements-release.txt
 
 ## Examples
 
-Use a CUB model you have [trained](#train-spg-cbm) and [fitted a classifier for](#classification-accnec5-and-avgacc).
-Export it once for both examples:
+These examples use CUB. First [train the model and fit its classifier](#train-and-evaluate).
+Then export it once. If you changed the output directory in the config, adjust
+`RUN` to match.
 
 ```bash
-RUN=$(python -m spatial_cbm.workflow run-dir --config configs/cub.yaml)
+RUN=runs/cub/seed42
 MODEL="$RUN/inference-nec5.pt"
-python -m spatial_cbm.inference export --run "$RUN" --nec 5 \
-    --classes concepts/cub_classes.txt --output "$MODEL"
+
+python -m spatial_cbm.inference export \
+  --run "$RUN" \
+  --classes concepts/cub_classes.txt \
+  --output "$MODEL"
 ```
 
-**Explain a prediction**
+**Explain a prediction.** Print the predicted class and up to five positive
+concept contributions. Save their heatmaps in `outputs/maps/`.
 
 ```bash
-mkdir -p outputs/example
-python -m spatial_cbm.inference predict --checkpoint "$MODEL" \
-    --image examples/Painted_Bunting_0008_16416.jpg --top-k 5 --maps-dir outputs/example/maps \
-    | tee outputs/example/prediction.json
+python -m spatial_cbm.inference predict \
+  --checkpoint "$MODEL" \
+  --image examples/Painted_Bunting_0008_16416.jpg \
+  --maps-dir outputs/maps
 ```
 
-**Try a spatial intervention**
+**Try a spatial intervention.** Edit two concepts and compare the predictions
+before and after. Each concept is paired with its mask below.
 
 ```bash
-python -m evals.intervention_example --checkpoint "$MODEL" \
-    --image examples/Crested_Auklet_0036_794905.jpg \
-    --concept "small stocky body" --mask examples/stocky-body.png \
-    --concept "black back and wings" --mask examples/black-back-and-wings.png \
-    --output outputs/intervention
+python -m evals.intervention_example \
+  --checkpoint "$MODEL" \
+  --image examples/Crested_Auklet_0036_794905.jpg \
+  --concept "small stocky body"     --mask examples/stocky-body.png \
+  --concept "black back and wings"  --mask examples/black-back-and-wings.png \
+  --output outputs/intervention
 ```
 
 To try another concept, use its exact name from your run's `$RUN/concepts.txt`.
@@ -66,36 +73,31 @@ different concept list, follow its “Annotation Generation” instructions.
 PartImageNet++ is not supported by that generator out of the box: for
 detector-supervised training, supply boxes for its own part vocabulary.
 
-## Train SpG-CBM
+## Train and evaluate
 
-[Prepare the dataset](spatial_cbm/README.md#prepare-data), then set the prepared-data,
-backbone, cache, and output paths in its config. Choose the
-config once; the commands below read the device, seed, and run directory from it.
+[Prepare the dataset](spatial_cbm/README.md#prepare-data) and set the paths in
+its config. The commands below use CUB; for another dataset, change the config
+path in each command.
 
-```bash
-CONFIG=configs/cub.yaml  # or imagenet.yaml, places365.yaml, partimagenetpp.yaml in configs/
-python -m spatial_cbm.workflow train --config "$CONFIG"
-RUN=$(python -m spatial_cbm.workflow run-dir --config "$CONFIG")
-```
-
-Add `--resume` to continue an interrupted training run.
-
-## Concept and Localization Evaluation
+**Train the concept model.** Add `--resume` to continue an interrupted run.
 
 ```bash
-python -m spatial_cbm.workflow evaluate --config "$CONFIG"
+python -m spatial_cbm.workflow train --config configs/cub.yaml
 ```
 
-Calibrates on internal validation data and writes test metrics to `$RUN/test_metrics.json`.
-
-## Classification: ACC@NEC5 and AVGACC
+**Fit and evaluate the sparse classifiers.** Reports ACC@NEC5 and AVGACC in
+`nec/classification_test.json` under the run directory.
 
 ```bash
-python -m spatial_cbm.workflow classify --config "$CONFIG"
+python -m spatial_cbm.workflow classify --config configs/cub.yaml
 ```
 
-Exports features, fits the sparse classifiers, and writes accuracy at NEC 5, 10,
-15, 20, 25, and 30 and their average to `$RUN/nec/classification_test.json`.
+**Evaluate concept prediction and localization.** Calibrates on validation
+data and writes test scores to `test_metrics.json` in the run directory.
+
+```bash
+python -m spatial_cbm.workflow evaluate --config configs/cub.yaml
+```
 
 ## CUB-70 Test
 
@@ -106,57 +108,19 @@ WACV 2023). Point `--masks-root` to the extracted directory containing the
 numbered class folders.
 
 ```bash
-python -m evals.cub70 --config configs/cub.yaml \
-  --mapping evals/cub70_assets/mapping.json --masks-root /data/CUB-70/AnnotationMasksPerclass \
+python -m evals.cub70 \
+  --config configs/cub.yaml \
+  --mapping evals/cub70_assets/mapping.json \
+  --masks-root /data/CUB-70/AnnotationMasksPerclass \
   --output results/cub70.json
 ```
 
 See the [mask format](evals/cub70_assets/README.md#inputs) for dataset layout.
 
-## Spatial Concept Intervention
+## More evaluations
 
-Correct up to five missed concepts using supplied region masks, keeping the
-global branch and NEC classifier frozen (paper Experiment V):
-
-```bash
-python -m evals.intervention export --config "$CONFIG" \
-  --head-dir "$RUN/nec" --feedback /data/feedback-test.json \
-  --split test --output "$RUN"/intervention/test
-python -m evals.intervention evaluate --export "$RUN"/intervention/test \
-  --rule replace --output "$RUN"/intervention/results.json
-```
-
-Results include base/edited accuracy, percentage-point gain, and fixed/harmed
-predictions over the full supplied cohort. See [feedback inputs and SALF-CBM
-calibration](evals/README.md#spatial-concept-intervention). Evaluation of saved
-exports is CPU-only; it does not rerun the backbone.
-
-## VLM as a Judge
-
-For CUB, ImageNet, or Places365, export validation examples for calibration and 100 test images for a pilot. The VLM exporter does not support PartImageNet++:
-
-```bash
-python -m evals.vlm export --config "$CONFIG" --head-dir "$RUN/nec" \
-  --split validation --count 200 --output "$RUN"/vlm/val
-python -m evals.vlm export --config "$CONFIG" --head-dir "$RUN/nec" \
-  --split test --count 100 --output "$RUN"/vlm/test
-```
-
-Set `VLM_API_KEY`, `VLM_BASE_URL` (HTTPS API base URL), `JUDGE_MODEL`, and
-`JUDGE_BACKEND` (the exact model ID returned by your provider), then run:
-
-```bash
-python -m evals.vlm calibrate --export "$RUN"/vlm/val \
-  --base-url "$VLM_BASE_URL" --model "$JUDGE_MODEL" --expected-model "$JUDGE_BACKEND" \
-  --output "$RUN"/vlm/calibration
-python -m evals.vlm evaluate --export "$RUN"/vlm/test \
-  --calibration "$RUN"/vlm/calibration/frozen_threshold.json \
-  --base-url "$VLM_BASE_URL" --model "$JUDGE_MODEL" --expected-model "$JUDGE_BACKEND" \
-  --output "$RUN"/vlm/evaluation
-```
-
-Results are saved under `$RUN/vlm/evaluation/`. Use distinct output paths
-for different models or datasets. More options: [evaluation guide](evals/README.md).
+- [Spatial intervention](evals/README.md#spatial-concept-intervention): measure how often region edits fix or harm predictions across a dataset.
+- [VLM as a judge](evals/README.md#vlm-judge): calibrate on validation images, then score concept presence and localization on CUB, ImageNet, or Places365.
 
 For LF-CBM, VLG-CBM, and SALF-CBM, see [baseline setup](spatial_cbm/README.md#baselines).
 Configs are starting templates, not exact historical paper recipes; SALF-CBM
