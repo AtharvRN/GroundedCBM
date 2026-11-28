@@ -5,58 +5,64 @@ Places365, and PartImageNet++; select the matching config in `configs/`.
 
 ## Prepare Data
 
-Start with the [image and annotation downloads](../README.md#get-the-data).
-For CUB, extract the image archive and the detector annotations separately.
-Create one JSON index for the official training images and one for the test
-images. Each key is the image path from CUB's `images.txt` (relative to
-`images/`); its value points to the detector JSON, relative to the index.
-For example, **if** that JSON's header contains the following filename and its
-boxes use pixel coordinates, an index entry looks like this:
+Choose the dataset config first. ImageNet uses the torchvision weights preset
+in its config. For Places365, set `model.checkpoint` to your Places365 backbone;
+for PartImageNet++, set it to the matching trained backbone (see
+[`partimagenetpp_backbone.yaml`](../configs/partimagenetpp_backbone.yaml)).
+For CUB retraining, obtain `resnet18_cub-2333-200d8b9c.pth.zip` from
+`osmr/imgclsmob` release `v0.0.344`, place it under `weights/`, and run:
 
-```json
-{
-  "001.Black_footed_Albatross/Black_Footed_Albatross_0046_18.jpg": {
-    "annotation": "cub_train/0.json",
-    "annotation_image_id": "Black_Footed_Albatross_0046_18.jpg",
-    "box_coordinates": "pixel_xyxy"
-  }
-}
+```bash
+python -m spatial_cbm.cub_inputs backbone --archive weights/resnet18_cub-2333-200d8b9c.pth.zip --output weights/cub_resnet18.pt
 ```
 
-Match by image identity, not by sorting numbered JSON files. Use the exact
-`file_name` or `image_id` from the detector header. If an archive lacks image
-identities, recover them from the generator's original image order or
-regenerate those annotations. Use `normalized_xyxy` instead for boxes in
-the range 0 to 1.
+Download [CUB-200-2011 and the VLG-CBM annotations](../README.md#get-the-data).
+Extract the image archive and the two annotation folders. For the **published
+VLG archive**, use `cub_train` for training and `cub_val` for the official
+held-out CUB test partition:
 
 ```bash
 CUB=/data/CUB_200_2011
-for split in train test; do
-  python -m spatial_cbm.training manifest --layout cub --root "$CUB" \
-    --partition "$split" --annotation-map "/data/annotations/cub-$split.json" \
-    --output "manifests/cub-$split.jsonl"
-done
+BOXES=/data/annotations
+python -m spatial_cbm.cub_inputs manifest --root "$CUB" --partition train \
+  --annotations "$BOXES/cub_train" --output manifests/cub-train.jsonl
+python -m spatial_cbm.cub_inputs manifest --root "$CUB" --partition test \
+  --annotations "$BOXES/cub_val" --output manifests/cub-test.jsonl
+python -m spatial_cbm.training prepare --dataset cub --cub-root "$CUB" \
+  --source manifests/cub-train.jsonl --test-source manifests/cub-test.jsonl \
+  --concepts concepts/cub_filtered.txt --concept-names vlg --output prepared/cub --seed 6885
 ```
 
-Alternatively, supply two JSONL manifests directly. Each row contains an image
-ID, image path, zero-based class ID, and detections:
+Expect **5,994 training-pool and 5,794 test images**. VLG numbered its files
+in RGB-only ImageFolder order, not CUB image-ID order. The converter checks
+that split's ordered filename hash, complete index range, and the hash of
+the original JSON contents in index order. Eight
+additional detector records are bundled for the omitted grayscale images;
+each is matched to the original image by SHA-256. The upstream JSONs contain
+no image identity; use the unmodified archive. Swapped or edited files are
+rejected. For fresh annotations
+generated on **all** images, pass the exact split directory used by the
+generator with `--imagefolder`; the converter checks image bytes and coverage.
+
+`--concept-names vlg` normalizes detector phrases and removes aliases **before**
+assigning model channels. The supplied CUB source list gives 685 channels,
+not the 671-channel historical bank. Preparation reports matched and
+out-of-vocabulary detections by split; class-name detections outside the bank
+are expected. Keep the resulting `concepts.txt` and split with the checkpoint.
+Never change an existing checkpoint's channel order. For literal concept or
+CLIP prompt strings, use the default `--concept-names exact`.
+
+For another dataset, use `python -m spatial_cbm.training manifest --help` or
+provide train/test JSONL files directly. Image paths are relative to the
+manifest; boxes must declare their units. An empty list means the detector
+returned no concepts, not that the annotation is missing:
 
 ```json
 {"id":"bird/001.jpg","image":"images/bird/001.jpg","class_id":0,"detections":[{"concept":"black bill","confidence":0.91,"box":[0.2,0.1,0.4,0.3],"coordinates":"normalized_xyxy"}]}
 ```
 
-Image paths are relative to the manifest. Concept names must match the vocabulary.
-An empty detection list means a verified negative, not missing annotations.
-Use `python -m spatial_cbm.training manifest --help` for native-layout adapters.
-
-```bash
-python -m spatial_cbm.training prepare --dataset cub \
-  --source manifests/cub-train.jsonl --test-source manifests/cub-test.jsonl \
-  --concepts concepts/cub_filtered.txt --output prepared/cub --seed 6885
-```
-
-Preparation saves an internal validation split. Reuse the same prepared directory
-across methods and seeds; never use test images for validation.
+Preparation saves an internal validation split. Reuse the same prepared
+directory across methods and seeds; never use test images for validation.
 
 ## Train and Evaluate
 
@@ -106,6 +112,46 @@ python -m spatial_cbm.training classify --config "$CONFIG" --classifier-dir "$RU
 Defaults evaluate NEC values 5, 10, 15, 20, 25, and 30. Results are saved to
 `$RUN/nec/classification_test.json`. Change the classifier seed for additional runs.
 
+## Standalone checkpoints
+
+**Test a labeled set.** Create `test.jsonl` with one image and its zero-based
+class ID per line. Image paths are relative to the manifest:
+
+```jsonl
+{"image":"images/example.jpg","class_id":0}
+```
+
+```bash
+python -m spatial_cbm.inference evaluate --checkpoint weights/spg-cub-nec5.pt --manifest test.jsonl
+```
+
+This reports top-1 and top-5 accuracy as fractions for the supplied images,
+using the classifier already in the bundle. It does not refit NEC. Both
+`predict` and `evaluate` run on CPU by default; add `--device cuda` for a GPU.
+For single images, `--maps-dir` writes native spatial logits (`.npy`) and a
+PNG overlay for each returned concept. Brighter shading means higher activation
+within that map; it is not a calibrated segmentation mask.
+
+**Export a trained model.** After fitting the NEC classifier above:
+
+```bash
+python -m spatial_cbm.inference export --run "$RUN" --nec 5 \
+    --classes concepts/cub_classes.txt --output weights/spg-cub-nec5.pt
+```
+
+This packages a SpG-CBM ResNet-18 or ResNet-50 backbone, concept head, ordered
+vocabulary, preprocessing, normalization, and one fitted classifier in a single
+file. Use the class list for your dataset in training ID order, or omit
+`--classes` to return numeric IDs. If you moved the original backbone file,
+pass `--backbone /path/to/backbone.pt`. The exported model loads offline.
+
+For an ImageNet-1K run trained with torchvision ResNet-50 `IMAGENET1K_V1`,
+use `--compact-imagenet` to omit the public backbone and store the concept
+head in FP16. The NEC readout and normalization stay in FP32. For offline
+inference, first place the original `resnet50-0676ba61.pth` in
+`checkpoints/` under `torch.hub.get_dir()`. Other ResNet-50 presets are not
+interchangeable. PartImageNet++ requires its own trained backbone.
+
 ## Baselines
 
 Choose a config in `configs/baselines/`, edit its paths, and use the same
@@ -113,7 +159,8 @@ training and classification commands above. VLG-CBM needs no teacher cache.
 LF-CBM and SALF-CBM require OpenAI CLIP and a local CLIP checkpoint:
 
 ```bash
-pip install git+https://github.com/openai/CLIP.git
+# Install from a local checkout of the openai/CLIP repository.
+python -m pip install /path/to/CLIP
 CONFIG=configs/baselines/lf_cbm.yaml
 python -m spatial_cbm.training teacher --config "$CONFIG"
 python -m spatial_cbm.training train --config "$CONFIG"

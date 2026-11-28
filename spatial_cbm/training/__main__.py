@@ -19,9 +19,12 @@ def main():
     manifest.add_argument('--class-map',help='Saved training class-name-to-ID JSON for ImageFolder evaluation')
     prepare = commands.add_parser('prepare')
     prepare.add_argument('--source', required=True)
+    prepare.add_argument('--cub-root', help='Verify complete CUB train/test IDs and class labels against official metadata')
     prepare.add_argument('--output', required=True)
     prepare.add_argument('--dataset', choices=['cub','imagenet','places365','partimagenetpp','rival10'], required=True)
     prepare.add_argument('--concepts')
+    prepare.add_argument('--concept-names', choices=['exact','vlg'], default='exact',
+                         help='Normalize and deduplicate VLG detector phrases before assigning channels')
     prepare.add_argument('--split')
     prepare.add_argument('--test-source', required=True)
     prepare.add_argument('--supervision',choices=['gdino','human'],default='gdino')
@@ -42,7 +45,7 @@ def main():
         return
     if args.command == 'prepare':
         from .data import prepare
-        result = prepare(args.source,args.output,args.dataset,args.concepts,args.split,args.fraction,args.seed,args.test_source,args.supervision)
+        result = prepare(args.source,args.output,args.dataset,args.concepts,args.split,args.fraction,args.seed,args.test_source,args.supervision,args.concept_names,args.cub_root)
     else:
         cfg = load(args.config)
         if args.command == 'check':

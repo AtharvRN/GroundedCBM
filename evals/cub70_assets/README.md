@@ -38,7 +38,6 @@ sides despite missing components.
 The bundled mapping preserves the existing Qwen3 exact-part-set majority result:
 360 rows, 303 nonempty assignments, eight anatomical groups. It is not generated
 or tuned using evaluation images. The original prompt is in `mapping_prompt.md`.
-Source: the research tree's `data/cub70_qwen3_majority/mapping.json`.
 
 The mapping must match the trained checkpoint's concept vocabulary. Matching
 lowercases, removes the punctuation `- , . ( )`, collapses whitespace, and strips

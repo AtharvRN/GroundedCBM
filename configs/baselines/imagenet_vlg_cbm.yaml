@@ -1,16 +1,16 @@
 # Released ImageNet optimizer/crops; extended cap and shared internal validation.
 dataset: imagenet
 data:
-  prepared: /scratch/prepared
-  cache: /scratch/target-cache
+  prepared: prepared/imagenet
+  cache: /tmp/sgcbm-target-cache/imagenet
   workers: 4
 model:
   method: vlg_cbm
   backbone: resnet50
-  checkpoint: /scratch/resnet50-0676ba61.pth
+  checkpoint: weights/resnet50-0676ba61.pth
   vlg_hidden: 0
 training:
-  output: /workspace/imagenet_baselines_20261030_r2/vlg_cbm/run
+  output: runs/imagenet/vlg_cbm/seed6885
   seed: 6885
   epochs: 20
   min_epochs: 1

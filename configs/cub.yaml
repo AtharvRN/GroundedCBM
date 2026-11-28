@@ -9,7 +9,7 @@ data:
   workers: 8
 model:
   backbone: resnet18
-  checkpoint: /path/to/cub_backbone.pt
+  checkpoint: weights/cub_resnet18.pt
   stages: conv345
   width: 512
   alpha: 0.1

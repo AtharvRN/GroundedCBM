@@ -4,7 +4,6 @@ import fcntl
 import hashlib
 import json
 from pathlib import Path
-import sys
 import time
 
 import numpy as np
@@ -136,7 +135,6 @@ def load_inputs(root):
 
 
 def load_detector(root,checkpoint,device):
-    sys.path.insert(0,str(root/'detector'))
     from groundingdino.models import build_model
     from groundingdino.util.slconfig import SLConfig
     from groundingdino.util.utils import clean_state_dict
@@ -161,9 +159,16 @@ def image_tensor(root,row):
 
 
 def infer(args):
+    from ._source import use_source
+    provenance,roster,bank=load_inputs(args.root)
+    hashes=read(args.root/'staged_hashes.json')
+    package=args.root/'detector/groundingdino'
+    for path in package.rglob('*.py'):
+        if str(path.relative_to(args.root)) not in hashes:
+            raise ValueError(f'Unpinned detector source: {path.name}')
+    use_source(args.root/'detector','groundingdino')
     from groundingdino.util.misc import nested_tensor_from_tensor_list
     from groundingdino.util.vl_utils import create_positive_map_from_span
-    provenance,roster,bank=load_inputs(args.root)
     checkpoint=args.root/'groundingdino_swinb_cogcoor.pth'
     if sha(checkpoint)!=provenance['detector_weight_sha256']:raise ValueError('Detector weight identity differs')
     for probe in read(args.root/'inputs/image_probes.json'):
@@ -295,7 +300,7 @@ def main():
     args=parser.parse_args()
     if args.command=='infer':
         if args.batch_size<1 or args.shards<1 or not 0<=args.shard<args.shards or args.limit<0:parser.error('Invalid inference dimensions')
-        sys.path.insert(0,str(args.root/'detector'));infer(args)
+        infer(args)
     else:evaluate(args)
 
 

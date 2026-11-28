@@ -1,20 +1,20 @@
 # Controlled 75-epoch cap, not upstream's 1000 random projection updates.
 dataset: imagenet
 data:
-  prepared: /scratch/prepared
-  cache: /scratch/target-cache
+  prepared: prepared/imagenet
+  cache: /tmp/sgcbm-target-cache/imagenet
   workers: 2
 model:
   method: lf_cbm
   backbone: resnet50
-  checkpoint: /scratch/resnet50-0676ba61.pth
+  checkpoint: weights/resnet50-0676ba61.pth
 teacher:
-  cache: /workspace/imagenet_baselines_20261030_r1/lf_cbm/teacher
+  cache: runs/imagenet/lf_cbm/teacher
   model: ViT-B/16
-  checkpoint: /scratch/ViT-B-16.pt
+  checkpoint: weights/ViT-B-16.pt
   batch_size: 128
 training:
-  output: /workspace/imagenet_baselines_20261030_r1/lf_cbm/run
+  output: runs/imagenet/lf_cbm/seed6885
   seed: 6885
   epochs: 75
   min_epochs: 10

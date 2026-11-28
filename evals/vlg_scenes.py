@@ -99,8 +99,7 @@ def cohorts(profile):
 
 
 def load_model(profile, source, device):
-    from spatial_cbm.training.config import Model
-    from spatial_cbm.training.model import Backbone, ConceptHead
+    from ._source import use_source
     root,heads = Path(profile['model_root']),Path(profile['classifier_root'])
     verified(root/'best.pt',profile['checkpoint_sha256'])
     verified(root/'final_layer_normalization.pt',profile['normalization_sha256'])
@@ -109,7 +108,12 @@ def load_model(profile, source, device):
     verified(heads/'classification_test.json',profile['classification_sha256'])
     selected = torch.load(root/'best.pt',map_location='cpu',weights_only=False)
     protocol = selected['protocol']
+    if not {'spatial_cbm/training/config.py','spatial_cbm/training/model.py'} <= protocol['source'].keys():
+        raise ValueError('Checkpoint does not pin the model implementation')
     for name,digest in protocol['source'].items(): verified(source/name,digest)
+    use_source(source,'spatial_cbm')
+    from spatial_cbm.training.config import Model
+    from spatial_cbm.training.model import Backbone, ConceptHead
     if protocol['backbone_sha256'] != profile['backbone_sha256']:
         raise ValueError('Backbone does not belong to the concept checkpoint')
     cfg = Model(**protocol['config']['model'])
