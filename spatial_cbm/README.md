@@ -196,7 +196,7 @@ Recipe templates do not include historical data, weights or exact cohorts.
 
 ## Optional ViT and Multiple GPUs
 
-Install `pip install -r requirements-vit.txt`. For a frozen CLIP ViT-B/16 set
+For a frozen CLIP ViT-B/16, set
 `model.backbone: clip_vit_b16`, `model.stages: vit4812`, `model.weights: none`
 and an explicit local `model.checkpoint` (OpenCLIP full/visual-only weights).
 Use input size 224 and the native 14x14 grid. The global branch reads the

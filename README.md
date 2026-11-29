@@ -8,7 +8,7 @@ appear, and uses the concept scores to predict the class.
 Run the commands below from the repository root.
 
 ```bash
-python -m pip install -r requirements-release.txt
+python -m pip install -r requirements.txt
 ```
 
 ## Examples
