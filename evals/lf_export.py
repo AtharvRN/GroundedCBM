@@ -1,10 +1,12 @@
 """Export release LF-CBM concepts and post-hoc maps on fixed judge cohorts."""
 import argparse
+import errno
 import fcntl
 import hashlib
 import json
 import os
 from pathlib import Path
+import shutil
 
 import numpy as np
 from PIL import Image
@@ -13,6 +15,25 @@ from torch.nn import functional as F
 
 from . import vlm
 from .vlg_scenes import cohorts, gradcam, publish_completion, selected_concepts, verified
+
+
+def store_reference_crop(source, dest, checksum):
+    if not dest.exists():
+        try:
+            os.link(source, dest)
+        except OSError as exc:
+            if exc.errno != errno.EXDEV:
+                raise
+            # The export lock protects this path. Never publish a partial copy.
+            tmp = dest.with_suffix('.tmp')
+            try:
+                shutil.copyfile(source, tmp)
+                verified(tmp, checksum)
+                tmp.replace(dest)
+            finally:
+                tmp.unlink(missing_ok=True)
+            return
+    verified(dest, checksum)
 
 
 def verify_unfiltered_bank(path, expected):
@@ -203,8 +224,7 @@ def export(args):
                     image_id = hashlib.sha256(name.encode()).hexdigest()[:20]
                     folder = out/image_id;folder.mkdir(exist_ok=True)
                     clean = folder/'clean.png'
-                    if not clean.exists(): os.link(row['clean'],clean)
-                    verified(clean,row['clean_sha256'])
+                    store_reference_crop(row['clean'], clean, row['clean_sha256'])
                     if not chosen[i]: empty.append(name)
                     for rank,(column,native_map) in enumerate(zip(chosen[i],maps[i]),1):
                         native = folder/f'{rank}.npy'
