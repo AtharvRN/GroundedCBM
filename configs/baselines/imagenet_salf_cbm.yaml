@@ -2,8 +2,8 @@
 # Reuse the exact SpG/LF/VLG prepared cohort and its ordered 4306 concepts.
 dataset: imagenet
 data:
-  prepared: /scratch/prepared
-  cache: /scratch/target-cache
+  prepared: prepared/imagenet
+  cache: /tmp/sgcbm-target-cache/imagenet
   workers: 4
   input_size: 224
   resize_size: 256
@@ -11,17 +11,17 @@ model:
   method: salf_cbm
   backbone: resnet50
   weights: none
-  checkpoint: /scratch/resnet50-0676ba61.pth
+  checkpoint: weights/resnet50-0676ba61.pth
   salf_grid: 7
 teacher:
-  cache: /workspace/imagenet_salf/teacher
+  cache: runs/imagenet/salf_cbm/teacher
   model: ViT-B/16
-  checkpoint: /scratch/ViT-B-16.pt
+  checkpoint: weights/ViT-B-16.pt
   batch_size: 128
   prompt_radius: 32
   prompt_grid: edge
 training:
-  output: /workspace/imagenet_salf/seed6885/run
+  output: runs/imagenet/salf_cbm/seed6885
   seed: 6885
   epochs: 75
   min_epochs: 10

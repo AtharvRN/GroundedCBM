@@ -5,7 +5,10 @@ import json
 import math
 import os
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import sqlite3
+from collections import Counter
+from contextlib import closing
 
 import numpy as np
 from PIL import Image, ImageDraw
@@ -60,7 +63,8 @@ def detections(row, base):
             actual, items = payload.get('image_id'), payload.get('detections')
         else:
             raise ValueError('Malformed annotation file')
-        if actual != expected:
+        if (type(actual) not in (str, int) or (isinstance(actual,str) and not actual.strip())
+                or type(actual) is not type(expected) or actual != expected):
             raise ValueError(f'Annotation/image identity mismatch: {actual!r} != {expected!r}')
     else:
         return None  # A backbone-only manifest cannot silently train concept negatives.
@@ -124,23 +128,64 @@ def human_targets(row):
     return list(merged.values())
 
 
-def prepare(source, output, dataset, concepts=None, split=None, fraction=None, seed=6885, heldout_source=None, supervision='gdino'):
+def prepare(source, output, dataset, concepts=None, split=None, fraction=None, seed=6885, heldout_source=None, supervision='gdino', concept_names='exact', cub_root=None):
+    output = Path(output).resolve()
+    if output.exists():
+        raise FileExistsError(output)
+    output.parent.mkdir(parents=True,exist_ok=True)
+    with TemporaryDirectory(dir=output.parent) as directory:
+        staged = Path(directory)/'prepared'
+        result = _prepare(source,staged,dataset,concepts,split,fraction,seed,heldout_source,supervision,concept_names,cub_root)
+        staged.rename(output)
+    return result
+
+
+def _prepare(source, output, dataset, concepts, split, fraction, seed, heldout_source, supervision, concept_names, cub_root):
     source, output = Path(source).resolve(), Path(output).resolve()
-    fraction = ({'cub':.1,'imagenet':.1,'places365':.05,'partimagenetpp':.05}.get(dataset)
+    fraction = ({'cub':.1,'imagenet':.1,'places365':.05,'partimagenetpp':.05,'rival10':.1}.get(dataset)
                 if fraction is None else fraction)
-    if dataset not in {'cub', 'imagenet', 'places365', 'partimagenetpp'} or not 0 < fraction < 1:
+    if dataset not in {'cub', 'imagenet', 'places365', 'partimagenetpp', 'rival10'} or not 0 < fraction < 1:
         raise ValueError('Invalid dataset or validation fraction')
     if supervision not in {'gdino','human'} or (supervision=='human' and dataset!='partimagenetpp'):
         raise ValueError('Human supervision is supported only for PartImageNet++')
     output.mkdir(parents=True, exist_ok=False)
     bank = [] if concepts is None else [s.strip() for s in Path(concepts).read_text().splitlines() if s.strip()]
+    if concept_names not in {'exact','vlg'} or (concept_names=='vlg' and supervision!='gdino'):
+        raise ValueError('VLG normalization is for detector annotations only')
+    if concept_names == 'vlg':
+        from .baselines import concept_key
+        # First occurrence fixes channel order; never change a previously prepared bank.
+        bank = list(dict.fromkeys(concept_key(name) for name in bank))
+        if not all(bank):
+            raise ValueError('Empty normalized concept name')
     if len(bank) != len(set(bank)):
         raise ValueError('Duplicate concept names')
+    vocab = set(bank)
+    coverage = {'training_pool': Counter(), 'test': Counter()}
+    expected = {}
+    if cub_root is not None:
+        if dataset != 'cub' or heldout_source is None:
+            raise ValueError('--cub-root requires CUB training and test manifests')
+        from .manifest import rows
+        for cohort, partition in [('training_pool','train'),('test','test')]:
+            expected[cohort] = {r['id']:r['class_id'] for r in rows('cub',cub_root,partition=partition)}
+
+    def targets(row, base, cohort):
+        if expected and expected[cohort].get(row['id']) != row['class_id']:
+            raise ValueError(f'Image or class not in official CUB {cohort}: {row["id"]}')
+        if supervision == 'human':
+            return human_targets(row)
+        items = detections(row, base)
+        for item in items or ():
+            if concept_names == 'vlg':
+                item['concept'] = concept_key(item['concept'])
+            coverage[cohort]['matched' if item['concept'] in vocab else 'outside_vocabulary'] += 1
+        return items
     groups, identities, image_ids = {}, {}, set()
     class_names, names_by_class = {}, {}
     image_roster = hashlib.sha256()
     annotated = 0
-    with sqlite3.connect(output/'samples.sqlite') as db, source.open() as stream:
+    with closing(sqlite3.connect(output/'samples.sqlite')) as db, db, source.open() as stream:
         db.execute('CREATE TABLE samples (position INTEGER PRIMARY KEY, id TEXT UNIQUE, image TEXT UNIQUE, class_id INTEGER, detections TEXT)')
         for i, line in enumerate(stream):
             row = json.loads(line)
@@ -158,7 +203,7 @@ def prepare(source, output, dataset, concepts=None, split=None, fraction=None, s
             image = json.dumps(image_reference(row['image'], source.parent), sort_keys=True)
             if sample_id in identities or image in image_ids:
                 raise ValueError('Duplicate image or sample identity')
-            items = human_targets(row) if supervision=='human' else detections(row, source.parent)
+            items = targets(row, source.parent, 'training_pool')
             if supervision=='human' and any(item['concept'] not in bank for item in items):
                 raise ValueError('Human concept is not in the explicit vocabulary')
             annotated += items is not None
@@ -186,7 +231,7 @@ def prepare(source, output, dataset, concepts=None, split=None, fraction=None, s
     test_ids, test_images, test_annotated = set(), set(), 0
     if heldout_source is not None:
         heldout_source = Path(heldout_source).resolve()
-        with sqlite3.connect(output/'test.sqlite') as db, heldout_source.open() as stream:
+        with closing(sqlite3.connect(output/'test.sqlite')) as db, db, heldout_source.open() as stream:
             db.execute('CREATE TABLE samples (position INTEGER PRIMARY KEY, id TEXT UNIQUE, image TEXT UNIQUE, class_id INTEGER, detections TEXT)')
             for i, line in enumerate(stream):
                 row = json.loads(line)
@@ -200,7 +245,7 @@ def prepare(source, output, dataset, concepts=None, split=None, fraction=None, s
                     raise ValueError('Held-out test overlaps the training pool')
                 if sample_id in test_ids or image in test_images:
                     raise ValueError('Duplicate held-out image')
-                items = human_targets(row) if supervision=='human' else detections(row,heldout_source.parent)
+                items = targets(row, heldout_source.parent, 'test')
                 if supervision=='human' and any(item['concept'] not in bank for item in items):
                     raise ValueError('Human test concept is not in the explicit vocabulary')
                 test_annotated += items is not None
@@ -208,6 +253,8 @@ def prepare(source, output, dataset, concepts=None, split=None, fraction=None, s
                 test_ids.add(sample_id); test_images.add(image)
         if not test_ids:
             raise ValueError('Held-out test manifest is empty')
+    if expected and (identities.keys()!=expected['training_pool'].keys() or test_ids!=expected['test'].keys()):
+        raise ValueError('Manifest does not cover the full official CUB partition')
     save_json(output/'split.json', dict(train=train, validation=validation))
     np.savez(output/'indices.npz', train=[identities[x] for x in train], validation=[identities[x] for x in validation])
     (output/'concepts.txt').write_text('\n'.join(bank) + ('\n' if bank else ''))
@@ -223,6 +270,10 @@ def prepare(source, output, dataset, concepts=None, split=None, fraction=None, s
                     test_images=len(test_ids), test_annotated_images=test_annotated,
                     test_disjoint_verified=heldout_source is not None,
                     test_source_sha256=digest(heldout_source) if heldout_source is not None else None)
+    if supervision == 'gdino':
+        if concept_names == 'vlg' and not coverage['training_pool']['matched']:
+            raise ValueError('No training detections match the normalized vocabulary')
+        protocol.update(concept_names=concept_names, detection_counts=coverage)
     save_json(output/'prepared.json', protocol)
     return protocol
 
@@ -288,7 +339,9 @@ class Samples(Dataset):
         annotation_key = 'test_annotated_images' if split == 'test' else 'annotated_images'
         if concepts and (not self.bank or protocol[annotation_key] != protocol[count_key]):
             raise ValueError('Concept training requires a vocabulary and explicit annotations for every image')
-        self.grid = cfg.data.input_size // (8 if cfg.model.stages == 'conv345' else 16)
+        self.grid = cfg.data.input_size // (8 if cfg.model.stages == 'conv345' or cfg.model.stage_ablation else 16)
+        if cfg.model.spatial_grid:
+            self.grid = cfg.model.spatial_grid
         self.cache = None if not concepts else SpatialTargetCache(cfg.data.cache, dict(
             version=1, database=protocol['files'][self.database], vocabulary=self.bank,
             resize=cfg.data.resize_size, crop=cfg.data.input_size, grid=self.grid,
@@ -302,6 +355,10 @@ class Samples(Dataset):
         self.db, self.pid, self.fds = None, None, {}
         interpolation = (transforms.InterpolationMode.BILINEAR if concepts or cfg.training.stage=='concept'
                          else transforms.InterpolationMode.BICUBIC)
+        mean, std = (.485,.456,.406), (.229,.224,.225)
+        if cfg.model.backbone == 'clip_vit_b16':
+            interpolation = transforms.InterpolationMode.BICUBIC
+            mean, std = (.48145466,.4578275,.40821073), (.26862954,.26130258,.27577711)
         if image_augmentation is None:
             image_augmentation = not concepts and cfg.training.stage=='backbone'
         image_augmentation = image_augmentation and split=='train'
@@ -312,7 +369,7 @@ class Samples(Dataset):
             spatial.append(transforms.RandAugment(num_ops=cfg.training.randaugment_ops,
                                                  magnitude=cfg.training.randaugment_magnitude))
         self.transform = transforms.Compose(spatial + [transforms.ToTensor(),
-            transforms.Normalize((.485,.456,.406),(.229,.224,.225))])
+            transforms.Normalize(mean,std)])
         if image_augmentation and cfg.training.random_erasing:
             self.transform.transforms.append(transforms.RandomErasing(p=cfg.training.random_erasing))
 
@@ -328,12 +385,27 @@ class Samples(Dataset):
     def __getstate__(self):
         return {**self.__dict__, 'db':None, 'pid':None, 'fds':{}}
 
+    def close(self):
+        if getattr(self, 'db', None) is not None:
+            self.db.close()
+            self.db = None
+        for fd in getattr(self, 'fds', {}).values():
+            os.close(fd)
+        self.fds, self.pid = {}, None
+        for name in ('cache', 'metric_cache'):
+            cache = getattr(self, name, None)
+            if cache is not None:
+                cache.close()
+
+    def __del__(self):
+        try:
+            self.close()
+        except (OSError, sqlite3.Error):
+            pass  # Process teardown may already have closed worker-owned handles.
+
     def __getitem__(self, index):
         if self.pid != os.getpid():
-            if self.db is not None:
-                self.db.close()
-            for fd in self.fds.values():
-                os.close(fd)
+            self.close()
             self.db = sqlite3.connect(f'file:{self.root / self.database}?mode=ro', uri=True)
             self.pid, self.fds = os.getpid(), {}
         position = int(self.indices[index])

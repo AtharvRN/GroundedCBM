@@ -1,6 +1,8 @@
 """Small native-layout adapters; emitted records feed the same preparation code."""
 import json
+import os
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 
 def imagefolder_classes(root, partition, class_map=None):
@@ -86,6 +88,26 @@ def coco_parts(path, category_map):
 
 
 def create(layout, root, output, filelist=None, annotation_map=None, partition='train', human_annotations=None, category_map=None, class_map=None):
+    output = Path(output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    if output.exists():
+        raise FileExistsError(output)
+    # Publish the manifest last: an invalid late row must never become a usable cohort.
+    with TemporaryDirectory(dir=output.parent) as directory:
+        staged = Path(directory) / output.name
+        _write(layout, root, staged, filelist, annotation_map, partition, human_annotations, category_map, class_map)
+        companion = output.with_suffix('.classes.json')
+        if layout == 'imagefolder':
+            os.link(staged.with_suffix('.classes.json'), companion)
+        try:
+            os.link(staged, output)
+        except BaseException:
+            if layout == 'imagefolder':
+                companion.unlink()
+            raise
+
+
+def _write(layout, root, output, filelist, annotation_map, partition, human_annotations, category_map, class_map):
     if bool(human_annotations) != bool(category_map) or (human_annotations and annotation_map):
         raise ValueError('Human COCO input needs a category map and cannot be mixed with GDINO annotations')
     mapping = None if annotation_map is None else json.loads(Path(annotation_map).read_text())
@@ -110,6 +132,8 @@ def create(layout, root, output, filelist=None, annotation_map=None, partition='
                 row['human_parts'] = human[key]
             if mapping is not None:
                 # Values contain annotation path, exact header identity, and coordinate convention.
+                if row['id'] not in mapping:
+                    raise ValueError(f"Annotation map missing image {row['id']}")
                 metadata = mapping[row['id']]
                 if set(metadata)-{'annotation','annotation_image_id','box_coordinates'} or 'annotation' not in metadata:
                     raise ValueError('Invalid annotation mapping; do not infer ids from sorted filenames')
