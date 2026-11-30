@@ -18,9 +18,65 @@ For training or dataset-level evaluation, obtain the dataset selected by your co
 boxes, not just image labels. For CUB, ImageNet, and Places365, start with the
 annotations listed under “Training Pipeline” in the VLG-CBM repository
 (`Trustworthy-ML-Lab/VLG-CBM`). For missing images or a different concept
-list, follow its “Annotation Generation” instructions. PartImageNet++ is not
-supported by that generator out of the box: for detector-supervised training,
-supply boxes for its own part vocabulary.
+list, follow its “Annotation Generation” instructions. For PartImageNet++, use
+the [part annotation workflow](#generate-partimagenet-boxes) below.
+
+### Generate PartImageNet++ boxes
+
+**Build the manifests.** Point `--parts` to the extracted PartImageNet++
+directory containing `category_name.json` and `json/<WNID>.json`. Point
+`--images` to the ImageNet training directory containing `<WNID>/*.JPEG`.
+
+```bash
+DATA=manifests/partimagenetpp
+python -m spatial_cbm.partimagenet_inputs manifest \
+  --parts /data/PartImageNetPP \
+  --images /data/imagenet/train \
+  --output "$DATA"
+```
+
+Prompts are the generic parts for the image's known class (for example,
+`bald eagle wing` becomes `wing`), not the parts marked present in that
+image. The last 10% of each class in metadata order form the held-out test
+set; 5% of the remaining pool is reserved for internal validation (seed 42).
+
+**Generate the boxes.** Install the upstream `IDEA-Research/GroundingDINO`
+package in the annotation environment and use a matching detector config
+and trusted weights. The example uses Swin-B; its BERT tokenizer and encoder
+must also be available. The detector runs on CUDA by default.
+
+```bash
+python -m spatial_cbm.partimagenet_inputs annotate \
+  --manifest-dir "$DATA" \
+  --config /path/to/GroundingDINO/groundingdino/config/GroundingDINO_SwinB_cfg.py \
+  --weights /path/to/groundingdino_swinb_cogcoor.pth
+```
+
+Use one writer per manifest directory. Rerun the same command to resume.
+Each image gets a JSON file with its ID, confidence scores and original-image
+pixel boxes (or an empty list for no detections). The default score cutoff
+is 0.15. A different detector or cutoff requires a fresh manifest directory.
+
+**Prepare for training.** The detector queries the raw metadata vocabulary
+(785 prompts). For the paper model, prepare the data using its ordered
+783-concept bank and normalize the detector labels to match:
+
+```bash
+python -m spatial_cbm.training prepare \
+  --dataset partimagenetpp \
+  --source "$DATA/train.jsonl" \
+  --test-source "$DATA/test.jsonl" \
+  --concepts concepts/partimagenetpp_paper.txt \
+  --concept-names vlg \
+  --split "$DATA/split.json" \
+  --output prepared/partimagenetpp
+```
+
+To train on the raw prompts instead, use `--concepts "$DATA/concepts.txt"`
+without `--concept-names vlg`. Use `configs/partimagenetpp.yaml` for
+detector-supervised training. These
+generated boxes are not human labels and are not a substitute for human masks
+when evaluating localization against ground truth.
 
 ## Prepare Data
 
@@ -191,9 +247,10 @@ of the published method, not the original training implementation.
 
 ## Paper Settings
 
-Use the same prepared splits and exact vocabulary across methods. The supplied
-concept files are source vocabularies, not a guarantee of the final paper's
-filtered banks (671 CUB, 4,306 ImageNet, 2,534 Places365, 783 PartImageNet++).
+Use the same prepared splits and exact vocabulary across methods.
+`concepts/partimagenetpp_paper.txt` is the final PartImageNet++ bank.
+Do not assume the source vocabularies are the final paper's filtered banks
+(671 CUB, 4,306 ImageNet, 2,534 Places365, 783 PartImageNet++).
 Keep the prepared `concepts.txt` and split hashes with each reported model.
 Disable baseline vocabulary filtering with `training.filter_concepts: false`
 for a matched comparison.
