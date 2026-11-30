@@ -11,49 +11,6 @@ Run the commands below from the repository root.
 python -m pip install -r requirements.txt
 ```
 
-## Examples
-
-These examples use CUB. First [train the model and fit its classifier](#train-and-evaluate).
-Then export it once. If you changed the output directory in the config, adjust
-`RUN` to match.
-
-```bash
-RUN=runs/cub/seed42
-MODEL="$RUN/inference-nec5.pt"
-
-python -m spatial_cbm.inference export \
-  --run "$RUN" \
-  --classes concepts/cub_classes.txt \
-  --output "$MODEL"
-```
-
-**Explain a prediction.** Print the predicted class and up to five positive
-concept contributions. Save their heatmaps in `outputs/maps/`.
-
-```bash
-python -m spatial_cbm.inference predict \
-  --checkpoint "$MODEL" \
-  --image examples/Painted_Bunting_0008_16416.jpg \
-  --maps-dir outputs/maps
-```
-
-**Try a spatial intervention.** Edit two concepts and compare the predictions
-before and after. Each concept is paired with its mask below.
-
-```bash
-python -m evals.intervention_example \
-  --checkpoint "$MODEL" \
-  --image examples/Crested_Auklet_0036_794905.jpg \
-  --concept "small stocky body"     --mask examples/stocky-body.png \
-  --concept "black back and wings"  --mask examples/black-back-and-wings.png \
-  --output outputs/intervention
-```
-
-To try another concept, use its exact name from your run's `$RUN/concepts.txt`.
-Replace each `--concept` and `--mask` together: use one binary PNG per concept,
-with the region marked in white on the image's 224 × 224 model center crop and
-the background in black. Use one pair for a single edit or repeat the pair for multiple edits.
-
 ## Get the data
 
 For training or dataset-level evaluation, obtain the dataset selected by your config.
@@ -77,7 +34,7 @@ detector-supervised training, supply boxes for its own part vocabulary.
 
 [Prepare the dataset](spatial_cbm/README.md#prepare-data) and set the paths in
 its config. The commands below use CUB; for another dataset, change the config
-path in each command.
+path in each command. Training creates the directory set by `training.output`.
 
 **Train the concept model.** Add `--resume` to continue an interrupted run.
 
