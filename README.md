@@ -13,22 +13,7 @@ python -m pip install -r requirements.txt
 
 ## Get the data
 
-For training or dataset-level evaluation, obtain the dataset selected by your config.
-
-| Dataset | What to download |
-| --- | --- |
-| CUB-200-2011 (Wah et al., 2011) | From CaltechDATA, extract `CUB_200_2011.tgz`. Keep the images and the supplied train/test split together. |
-| ImageNet-1K (ILSVRC 2012) | From the official ImageNet challenge download page, obtain the training images, validation images, and development kit (validation labels). |
-| Places365 (Zhou et al., 2017) | Request **Places365-Standard** from MIT Places: training images, validation images, and file lists with scene labels. |
-| PartImageNet++ | Obtain the human part annotations from the Hugging Face dataset `lixiao20/PartImageNetPP` and the corresponding images from ImageNet-1K. Human masks and detector boxes are separate inputs. |
-
-**Grounding DINO annotations.** SpG-CBM learns its spatial maps from concept
-boxes, not just image labels. For CUB, ImageNet, and Places365, start with the
-annotations listed under “Training Pipeline” in the VLG-CBM repository
-(`Trustworthy-ML-Lab/VLG-CBM`; see Sources below). For missing images or a
-different concept list, follow its “Annotation Generation” instructions.
-PartImageNet++ is not supported by that generator out of the box: for
-detector-supervised training, supply boxes for its own part vocabulary.
+See [Dataset downloads and Grounding DINO annotations](spatial_cbm/README.md#dataset-downloads-and-annotations) for the files your dataset needs.
 
 ## Train and evaluate
 
@@ -92,4 +77,4 @@ training is a paper-based reconstruction.
 - Concept box detector: Grounding DINO, repository `IDEA-Research/GroundingDINO`.
 - Image and text encoders for baseline supervision: Radford et al., *Learning Transferable Visual Models From Natural Language Supervision* (ICML 2021), repository `openai/CLIP`.
 - Backbones: `osmr/imgclsmob` (CUB pretrained weights), Torchvision (ResNet), and OpenCLIP (optional ViT).
-- Datasets: [CUB-200-2011, ImageNet-1K, Places365, and PartImageNet++](#get-the-data).
+- Datasets: [CUB-200-2011, ImageNet-1K, Places365, and PartImageNet++](spatial_cbm/README.md#dataset-downloads-and-annotations).

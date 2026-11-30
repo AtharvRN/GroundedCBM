@@ -3,6 +3,25 @@
 Run from the repository root. The same commands support CUB, ImageNet,
 Places365, and PartImageNet++; select the matching config in `configs/`.
 
+## Dataset downloads and annotations
+
+For training or dataset-level evaluation, obtain the dataset selected by your config.
+
+| Dataset | What to download |
+| --- | --- |
+| CUB-200-2011 (Wah et al., 2011) | From CaltechDATA, extract `CUB_200_2011.tgz`. Keep the images and the supplied train/test split together. |
+| ImageNet-1K (ILSVRC 2012) | From the official ImageNet challenge download page, obtain the training images, validation images, and development kit (validation labels). |
+| Places365 (Zhou et al., 2017) | Request **Places365-Standard** from MIT Places: training images, validation images, and file lists with scene labels. |
+| PartImageNet++ | Obtain the human part annotations from the Hugging Face dataset `lixiao20/PartImageNetPP` and the corresponding images from ImageNet-1K. Human masks and detector boxes are separate inputs. |
+
+**Grounding DINO annotations.** SpG-CBM learns its spatial maps from concept
+boxes, not just image labels. For CUB, ImageNet, and Places365, start with the
+annotations listed under “Training Pipeline” in the VLG-CBM repository
+(`Trustworthy-ML-Lab/VLG-CBM`). For missing images or a different concept
+list, follow its “Annotation Generation” instructions. PartImageNet++ is not
+supported by that generator out of the box: for detector-supervised training,
+supply boxes for its own part vocabulary.
+
 ## Prepare Data
 
 Choose the dataset config first. ImageNet uses the torchvision weights preset
@@ -16,8 +35,7 @@ For CUB retraining, obtain `resnet18_cub-2333-200d8b9c.pth.zip` from
 python -m spatial_cbm.cub_inputs backbone --archive weights/resnet18_cub-2333-200d8b9c.pth.zip --output weights/cub_resnet18.pt
 ```
 
-Download [CUB-200-2011 and the VLG-CBM annotations](../README.md#get-the-data).
-Extract the image archive and the two annotation folders. For the **published
+For CUB, extract the image archive and the two annotation folders. For the **published
 VLG archive**, use `cub_train` for training and `cub_val` for the official
 held-out CUB test partition:
 
