@@ -38,21 +38,13 @@ and place them in `weights/`. The examples below use `spg-cub-nec5.pt`.
 **Explain a prediction**
 
 ```bash
-python -m spatial_cbm.inference predict \
-  --checkpoint weights/spg-cub-nec5.pt \
-  --image examples/Painted_Bunting_0008_16416.jpg \
-  --top-k 5 --maps-dir outputs/example/maps
+python -m spatial_cbm.inference predict --checkpoint weights/spg-cub-nec5.pt --image examples/Painted_Bunting_0008_16416.jpg --top-k 5 --maps-dir outputs/example/maps
 ```
 
 **Spatial concept intervention**
 
 ```bash
-python -m evals.intervention_example \
-  --checkpoint weights/spg-cub-nec5.pt \
-  --image examples/Crested_Auklet_0036_794905.jpg \
-  --concept "small stocky body" --mask examples/stocky-body.png \
-  --concept "black back and wings" --mask examples/black-back-and-wings.png \
-  --output outputs/intervention
+python -m evals.intervention_example --checkpoint weights/spg-cub-nec5.pt --image examples/Crested_Auklet_0036_794905.jpg --concept "small stocky body" --mask examples/stocky-body.png --concept "black back and wings" --mask examples/black-back-and-wings.png --output outputs/intervention
 ```
 
 Example images and masks are included. Use your own image and checkpoint for
