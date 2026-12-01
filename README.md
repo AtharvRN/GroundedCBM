@@ -102,11 +102,7 @@ WACV 2023). Point `--masks-root` to the extracted directory containing the
 numbered class folders.
 
 ```bash
-python -m evals.cub70 \
-  --config configs/cub.yaml \
-  --mapping evals/cub70_assets/mapping.json \
-  --masks-root /data/CUB-70/AnnotationMasksPerclass \
-  --output results/cub70.json
+python -m evals.cub70 --config configs/cub.yaml --mapping evals/cub70_assets/mapping.json --masks-root /data/CUB-70/AnnotationMasksPerclass --output results/cub70.json
 ```
 
 See the [mask format](evals/cub70_assets/README.md#inputs) for dataset layout.
