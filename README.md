@@ -7,7 +7,7 @@
 - Users can correct a prediction by editing the spatial maps of individual concepts.
 
 <p align="center">
-  <img src="assets/explanations.png" width="90%" alt="SpG-CBM predictions with spatial concept explanations">
+  <img src="assets/figure1.png" width="100%" alt="Figure 1: spatial concept localization comparison and benchmark results">
 </p>
 
 ## Table of Contents
