@@ -32,17 +32,10 @@ python -m pip install -r requirements.txt
 
 ## Quick Start
 
-For a trained CUB model, export the NEC=5 classifier and concept model
-as a standalone checkpoint (skip this step if you already have one):
+Download pretrained models from [Hugging Face (coming soon)](https://huggingface.co/)
+and place them in `weights/`. The examples below use `spg-cub-nec5.pt`.
 
-```bash
-python -m spatial_cbm.inference export \
-  --run runs/cub/seed42 --nec 5 \
-  --classes concepts/cub_classes.txt \
-  --output weights/spg-cub-nec5.pt
-```
-
-Explain an example prediction:
+**Explain a prediction**
 
 ```bash
 python -m spatial_cbm.inference predict \
@@ -51,7 +44,7 @@ python -m spatial_cbm.inference predict \
   --top-k 5 --maps-dir outputs/example/maps
 ```
 
-Try a spatial concept intervention:
+**Spatial concept intervention**
 
 ```bash
 python -m evals.intervention_example \
@@ -62,10 +55,9 @@ python -m evals.intervention_example \
   --output outputs/intervention
 ```
 
-The example images and masks are included. Model weights are not bundled;
-train a model below and [export it for inference](spatial_cbm/README.md#inference).
-The same inference commands work with exported models for other datasets.
-See [concept vocabularies](concepts/) for available concept names.
+Example images and masks are included. Use your own image and checkpoint for
+other datasets. See [concept vocabularies](concepts/) for intervention concepts
+and [inference](spatial_cbm/README.md#inference) for exporting your own models.
 
 ## Training
 
