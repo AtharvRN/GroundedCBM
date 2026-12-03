@@ -37,7 +37,7 @@ and place them in `weights/`. The examples below use `spg-cub-nec5.pt`.
 **Explain a prediction**
 
 ```bash
-python -m spatial_cbm.inference predict --checkpoint weights/spg-cub-nec5.pt --image examples/Painted_Bunting_0008_16416.jpg --top-k 5 --maps-dir outputs/example/maps
+python -m spatial_cbm.inference predict --checkpoint weights/spg-cub-nec5.pt --image examples/painted-bunting.jpg --top-k 5 --maps-dir outputs/example/maps
 ```
 
 **Spatial concept intervention**

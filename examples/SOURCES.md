@@ -3,7 +3,7 @@
 The two photographs are from CUB-200-2011 (Wah et al., 2011). Original
 dataset paths:
 
-- `016.Painted_Bunting/Painted_Bunting_0008_16416.jpg`
+- `painted-bunting.jpg`: `016.Painted_Bunting/Painted_Bunting_0008_16416.jpg`
 - `005.Crested_Auklet/Crested_Auklet_0036_794905.jpg`
 
 `stocky-body.png` and `black-back-and-wings.png` are SAM3 feedback masks
