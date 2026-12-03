@@ -4,7 +4,6 @@
 
 - **Spatially grounded explanations:** SpG-CBM explains which concepts contribute to a prediction and where the corresponding evidence is located in the image.
 - **Superior localization without sacrificing accuracy:** SpG-CBM substantially improves concept localization while achieving strong classification accuracy at matched sparsity.
-- **Spatial concept intervention:** Users can correct where a concept appears, rather than only changing its scalar activation, to improve the class prediction.
 
 <p align="center">
   <img src="assets/figure1.png" width="100%" alt="Figure 1: spatial concept localization comparison and benchmark results">
