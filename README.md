@@ -144,7 +144,7 @@ by 23.57 and 5.39 percentage points on CUB-70 and PartImageNet++, respectively.
 - Concept vocabularies and detector annotations: [VLG-CBM](https://github.com/Trustworthy-ML-Lab/VLG-CBM) (NeurIPS 2024).
 - Label-free concept supervision: [LF-CBM](https://github.com/Trustworthy-ML-Lab/Label-free-CBM) (ICLR 2023).
 - Spatial baseline: [SALF-CBM](https://github.com/itaybenou/show-and-tell).
-- Sparse classifier fitting: [GLM-SAGA](https://github.com/MadryLab/glm_saga); see the [included license](glm_saga/LICENSE).
+- Sparse classifier fitting: [GLM-SAGA](https://github.com/MadryLab/glm_saga).
 - Concept box detector: [Grounding DINO](https://github.com/IDEA-Research/GroundingDINO).
 - Image and text encoders for baseline supervision: [CLIP](https://github.com/openai/CLIP).
 - Backbones: [imgclsmob](https://github.com/osmr/imgclsmob) (CUB pretrained weights), [Torchvision](https://github.com/pytorch/vision) (ResNet), and [OpenCLIP](https://github.com/mlfoundations/open_clip) (optional ViT).
