@@ -1,6 +1,6 @@
 # Where Concepts Fire: Spatially Grounded Concept Bottleneck Models
 
-**Official implementation of _Where Concepts Fire: Spatially Grounded Concept Bottleneck Models_.** [Project Website (Coming Soon)](https://example.com/spg-cbm) | [arXiv (Coming Soon)](https://arxiv.org/)
+**Official implementation of _Where Concepts Fire: Spatially Grounded Concept Bottleneck Models_.** [Project Website (Coming Soon)](https://lilywenglab.github.io/SpG_CBM/) | [arXiv (Coming Soon)](https://arxiv.org/)
 
 - **SpG-CBM** learns concept-specific heatmaps from Grounding DINO box supervision and combines them with global concept predictions.
 - It produces class predictions, concept contributions, and spatial explanations in one forward pass, without a detector at inference time.
