@@ -2,9 +2,9 @@
 
 **Official implementation of _Where Concepts Fire: Spatially Grounded Concept Bottleneck Models_.** [Project Website (Coming Soon)](https://lilywenglab.github.io/SpG_CBM/) | [arXiv (Coming Soon)](https://arxiv.org/)
 
-- **SpG-CBM** learns concept-specific heatmaps from Grounding DINO box supervision and combines them with global concept predictions.
-- It produces class predictions, concept contributions, and spatial explanations in one forward pass, without a detector at inference time.
-- Users can correct a prediction by editing the spatial maps of individual concepts.
+- **Spatially grounded explanations:** SpG-CBM explains which concepts contribute to a prediction and where the corresponding evidence is located in the image.
+- **Superior localization without sacrificing accuracy:** SpG-CBM substantially improves concept localization while achieving strong classification accuracy at matched sparsity.
+- **Spatial concept intervention:** Users can correct where a concept appears, rather than only changing its scalar activation, to improve the class prediction.
 
 <p align="center">
   <img src="assets/figure1.png" width="100%" alt="Figure 1: spatial concept localization comparison and benchmark results">
