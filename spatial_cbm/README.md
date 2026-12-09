@@ -18,8 +18,24 @@ For training or dataset-level evaluation, obtain the dataset selected by your co
 boxes, not just image labels. For CUB, ImageNet, and Places365, start with the
 annotations listed under “Training Pipeline” in the VLG-CBM repository
 (`Trustworthy-ML-Lab/VLG-CBM`). For missing images or a different concept
-list, follow its “Annotation Generation” instructions. For PartImageNet++, use
-the [part annotation workflow](#generate-partimagenet-boxes) below.
+list, follow its “Annotation Generation” instructions. For PartImageNet++,
+download the [released annotations](https://huggingface.co/datasets/Trustworthy-ML-Lab-UCSD/SpG-CBM-annotations)
+or use the [part annotation workflow](#generate-partimagenet-boxes) below.
+
+### Download PartImageNet++ boxes
+
+The released annotations contain detector boxes, the exact paper splits and
+the ordered 783-concept vocabulary. Install the Hugging Face CLI and run:
+
+```bash
+hf download Trustworthy-ML-Lab-UCSD/SpG-CBM-annotations --repo-type dataset --local-dir annotations/partimagenetpp
+gzip -dk annotations/partimagenetpp/train.jsonl.gz annotations/partimagenetpp/test.jsonl.gz
+ln -s /path/to/imagenet/train annotations/partimagenetpp/images
+python -m spatial_cbm.training prepare --dataset partimagenetpp --source annotations/partimagenetpp/train.jsonl --test-source annotations/partimagenetpp/test.jsonl --concepts annotations/partimagenetpp/concepts.txt --split annotations/partimagenetpp/split.json --output prepared/partimagenetpp
+```
+
+Both partitions use images from the original ImageNet training directory.
+The annotations do not include images or human part masks.
 
 ### Generate PartImageNet++ boxes
 

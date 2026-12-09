@@ -1,6 +1,6 @@
 # Where Concepts Fire: Spatially Grounded Concept Bottleneck Models
 
-**Official implementation of _Where Concepts Fire: Spatially Grounded Concept Bottleneck Models_.** [Project Website (Coming Soon)](https://lilywenglab.github.io/SpG_CBM/) | [arXiv (Coming Soon)](https://arxiv.org/)
+**Official implementation of _Where Concepts Fire: Spatially Grounded Concept Bottleneck Models_.** [Project Website](https://lilywenglab.github.io/SpG_CBM/) | [arXiv (Coming Soon)](https://arxiv.org/)
 
 - **Spatially grounded explanations:** SpG-CBM explains which concepts contribute to a prediction and where the corresponding evidence is located in the image.
 - **Superior localization without sacrificing accuracy:** SpG-CBM substantially improves concept localization while achieving strong classification accuracy.
@@ -31,7 +31,7 @@ python -m pip install -r requirements.txt
 
 ## Quick Start
 
-Download pretrained models from [Hugging Face (coming soon)](https://huggingface.co/)
+Download pretrained models from [Hugging Face](https://huggingface.co/Trustworthy-ML-Lab-UCSD/SpG-CBM)
 and place them in `weights/`. The examples below use `spg-cub-nec5.pt`.
 
 **Explain a prediction**
@@ -60,7 +60,7 @@ and [inference](spatial_cbm/README.md#inference) for exporting your own models.
 
 ### Annotation Generation (Optional)
 
-Use existing VLG-CBM annotations or generate concept boxes with Grounding DINO.
+Use existing VLG-CBM annotations or our [PartImageNet++ annotations](https://huggingface.co/datasets/Trustworthy-ML-Lab-UCSD/SpG-CBM-annotations), or generate concept boxes with Grounding DINO.
 See [Dataset downloads and annotations](spatial_cbm/README.md#dataset-downloads-and-annotations)
 and [PartImageNet++ annotation generation](spatial_cbm/README.md#generate-partimagenet-boxes).
 
