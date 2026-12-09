@@ -96,7 +96,7 @@ python -m spatial_cbm.workflow evaluate --config configs/cub.yaml
 
 Use a CUB-trained model and its saved validation calibration. For the human part
 masks, extract `AnnotationMasksPerclass.tar.xz` from the dataset repository
-`hamedbehzadi/CUB70-PartSegmentationDataset` (Behzadi-Khormouji and Oramas,
+[CUB70-PartSegmentationDataset](https://github.com/hamedbehzadi/CUB70-PartSegmentationDataset) (Behzadi-Khormouji and Oramas,
 WACV 2023). Point `--masks-root` to the extracted directory containing the
 numbered class folders.
 

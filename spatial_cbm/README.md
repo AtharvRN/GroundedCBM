@@ -9,15 +9,15 @@ For training or dataset-level evaluation, obtain the dataset selected by your co
 
 | Dataset | What to download |
 | --- | --- |
-| CUB-200-2011 (Wah et al., 2011) | From CaltechDATA, extract `CUB_200_2011.tgz`. Keep the images and the supplied train/test split together. |
-| ImageNet-1K (ILSVRC 2012) | From the official ImageNet challenge download page, obtain the training images, validation images, and development kit (validation labels). |
-| Places365 (Zhou et al., 2017) | Request **Places365-Standard** from MIT Places: training images, validation images, and file lists with scene labels. |
-| PartImageNet++ | Obtain the human part annotations from the Hugging Face dataset `lixiao20/PartImageNetPP` and the corresponding images from ImageNet-1K. Human masks and detector boxes are separate inputs. |
+| [CUB-200-2011](https://data.caltech.edu/records/65de6-vp158) (Wah et al., 2011) | Download and extract `CUB_200_2011.tgz`. Keep the images and the supplied train/test split together. |
+| [ImageNet-1K](https://www.image-net.org/challenges/LSVRC/2012/2012-downloads.php) (ILSVRC 2012) | Download the training images, validation images, and development kit (validation labels). |
+| [Places365](https://places2.csail.mit.edu/download.html) (Zhou et al., 2017) | Request **Places365-Standard**: training images, validation images, and file lists with scene labels. |
+| [PartImageNet++](https://huggingface.co/datasets/lixiao20/PartImageNetPP) | Download the human part annotations from Hugging Face and the corresponding images from ImageNet-1K. Human masks and detector boxes are separate inputs. |
 
 **Grounding DINO annotations.** SpG-CBM learns its spatial maps from concept
 boxes, not just image labels. For CUB, ImageNet, and Places365, start with the
-annotations listed under “Training Pipeline” in the VLG-CBM repository
-(`Trustworthy-ML-Lab/VLG-CBM`). For missing images or a different concept
+annotations listed under “Training Pipeline” in the
+[VLG-CBM repository](https://github.com/Trustworthy-ML-Lab/VLG-CBM). For missing images or a different concept
 list, follow its “Annotation Generation” instructions. For PartImageNet++,
 download the [released annotations](https://huggingface.co/datasets/Trustworthy-ML-Lab-UCSD/SpG-CBM-annotations)
 or use the [part annotation workflow](#generate-partimagenet-boxes) below.
@@ -257,8 +257,8 @@ python -m spatial_cbm.training teacher --config "$CONFIG"
 python -m spatial_cbm.training train --config "$CONFIG"
 ```
 
-Teacher preparation also accepts `--resume`. Set `RUN` to the baseline config's
-output before fitting its classifier. SALF-CBM training is a reconstruction
+Teacher preparation also accepts `--resume`. Fit the classifier using
+`python -m spatial_cbm.workflow classify --config "$CONFIG"`. SALF-CBM training is a reconstruction
 of the published method, not the original training implementation.
 
 ## Paper Settings

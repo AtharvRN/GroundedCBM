@@ -2,12 +2,12 @@
 
 Run from the repository root. Replace the example config and data paths with
 your own. Spatial intervention and VLM evaluation require a
-[fitted classifier](../README.md#train-and-evaluate). For either workflow,
+[fitted classifier](../README.md#evaluate-trained-models). For either workflow,
 set the config and the matching run directory in your shell:
 
 ```bash
 CONFIG=configs/cub.yaml
-RUN=runs/cub/seed42
+RUN=$(python -m spatial_cbm.workflow run-dir --config "$CONFIG")
 ```
 
 ## CUB-70
