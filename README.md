@@ -60,7 +60,7 @@ and [inference](spatial_cbm/README.md#inference) for exporting your own models.
 
 ### Annotation Generation (Optional)
 
-Use existing VLG-CBM annotations or our [PartImageNet++ annotations](https://huggingface.co/datasets/Trustworthy-ML-Lab-UCSD/SpG-CBM-annotations), or generate concept boxes with Grounding DINO.
+Use existing annotations or generate concept boxes with Grounding DINO.
 See [Dataset downloads and annotations](spatial_cbm/README.md#dataset-downloads-and-annotations)
 and [PartImageNet++ annotation generation](spatial_cbm/README.md#generate-partimagenet-boxes).
 
